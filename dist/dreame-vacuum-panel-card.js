@@ -4,7 +4,7 @@
  * Desktop, tablet and phone layouts in one card. MIT License.
  */
 (() => {
-  const VERSION = '0.4.7';
+  const VERSION = '0.4.8';
   const TAG = 'dreame-vacuum-panel-card';
 
   /* ------------------------------------------------------------------ */
@@ -999,11 +999,13 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
       const notes = [];
       const faults = a.faults && typeof a.faults === 'object' ? Object.entries(a.faults) : [];
       const ru = this._lang() === 'ru';
+      // Ошибка сбрасывается кнопкой clear_warning — и из faults, и из атрибута error.
+      const clear = this._id('button', 'clear_warning') ? { a: 'press', e: this._id('button', 'clear_warning'), label: this._t('clear_warning') } : null;
       for (const [code, text] of faults) {
-        notes.push({ id: `fault_${code}`, level: 'crit', icon: 'mdi:alert-circle-outline', title: human(text), desc: this._t('by_robot'), action: this._id('button', 'clear_warning') ? { a: 'press', e: this._id('button', 'clear_warning'), label: this._t('clear_warning') } : null });
+        notes.push({ id: `fault_${code}`, level: 'crit', icon: 'mdi:alert-circle-outline', title: human(text), desc: this._t('by_robot'), action: clear });
       }
       if (!faults.length && a.error && !/no error/i.test(String(a.error)) && this._v.state === 'error') {
-        notes.push({ id: 'error', level: 'crit', icon: 'mdi:alert-circle-outline', title: human(a.error), desc: this._t('by_robot'), action: null });
+        notes.push({ id: 'error', level: 'crit', icon: 'mdi:alert-circle-outline', title: human(a.error), desc: this._t('by_robot'), action: clear });
       }
       for (const c of this._consumables()) {
         if (c.pct > warn) continue;
@@ -2060,6 +2062,13 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
         case 'press':
           if (el.dataset.confirm && !window.confirm(this._t('run_confirm', { n: this._name(e) }))) return;
           this._call('button', 'press', { entity_id: e });
+          // Сброс ошибки: мгновенно прячем её из баннера и колокольчика, не дожидаясь обновления
+          // данных. Если робот не принял сброс, ошибка вернётся в течение минуты с обновлением.
+          if (e === this._id('button', 'clear_warning')) {
+            const until = Date.now() + 60 * 1000;
+            for (const n of this._notes(true)) if (n.id.startsWith('fault_') || n.id === 'error') this._snooze[n.id] = until;
+            this._saveSnooze();
+          }
           break;
         case 'reset': this._reset(v); break;
         default: return;

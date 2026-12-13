@@ -52,19 +52,21 @@ const add = (id, state, attributes = {}) => {
 };
 
 const running = ['clean', 'zone', 'tablet'].includes(scene);
-add(`vacuum.${P}`, running ? 'cleaning' : 'docked', {
+const errScene = scene === 'error';
+add(`vacuum.${P}`, running ? 'cleaning' : errScene ? 'error' : 'docked', {
   status: running ? 'sweeping_and_mopping' : 'sleeping', running, battery: running ? 82 : 100, cleaning_progress: 42,
   main_brush_left: 64, side_brush_left: 8, filter_left: 71, mop_pad_left: 38, detergent_left: 16, sensor_dirty_left: 87, silver_ion_left: 100,
   low_water_warning: 'No warning', auto_empty_status: 'Idle', dust_bag_status: 'Installed', detergent_status: 'Installed',
   clean_water_tank_status: 'Installed', dirty_water_tank_status: 'Installed', vacuum_state: running ? 'sweeping_and_mopping' : 'charging_completed',
   selected_map: 'Home',
+  ...(errScene ? { faults: { 7: demo ? 'Основная щётка запуталась' : 'Main brush stuck' } } : {}),
 });
 const parts = { main_brush: [64, 192], side_brush: [8, 16], filter: [71, 106], mop_pad: [38, 30], detergent: [16, 4], sensor_dirty: [87, 26] };
 for (const [k, [p, h]] of Object.entries(parts)) {
   add(`sensor.${P}_${k}_left`, p, { unit_of_measurement: '%' });
   add(`sensor.${P}_${k}_time_left`, h, { unit_of_measurement: k === 'detergent' ? 'd' : 'h' });
 }
-add(`sensor.${P}_status`, demo ? (running ? 'Сухая и влажная уборка' : 'Спит') : (running ? 'Sweeping and mopping' : 'Sleeping'));
+add(`sensor.${P}_status`, errScene ? (demo ? 'Основная щётка запуталась' : 'Main brush stuck') : demo ? (running ? 'Сухая и влажная уборка' : 'Спит') : (running ? 'Sweeping and mopping' : 'Sleeping'));
 if (running) add(`sensor.${P}_current_room`, demo ? 'Кухня' : 'Kitchen');
 add(`sensor.${P}_cleaned_area`, demo ? (running ? 15 : 22) : (running ? 161 : 237), { unit_of_measurement: demo ? 'm²' : 'ft²' });
 add(`sensor.${P}_cleaning_time`, running ? 19 : 30, { unit_of_measurement: 'min' });
@@ -122,7 +124,9 @@ if (demo) {
   document.body.classList.add('demo');
   const hint = document.createElement('div');
   hint.className = 'demo-hint';
-  hint.textContent = 'Демо 0.4.7 — тапни ⋮ в шапке карточки: меню больше не просвечивает. Затем тапни по пустому месту вокруг карточки — меню закроется.';
+  hint.textContent = errScene
+    ? 'Демо 0.4.8 — ошибка на роботе: тапни по баннеру, нажми «Сбросить ошибку» — она исчезнет сразу, не дожидаясь робота.'
+    : 'Демо 0.4.8 — тапни ⋮ в шапке карточки: меню больше не просвечивает. Затем тапни по пустому месту вокруг карточки — меню закроется.';
   document.body.append(hint);
 }
 const card = document.createElement('dreame-vacuum-panel-card');
