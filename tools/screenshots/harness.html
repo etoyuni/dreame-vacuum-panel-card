@@ -6,6 +6,12 @@
   body.light{--primary-color:#03a9f4;--primary-background-color:#fafafa;--secondary-background-color:#e5e5e5;--card-background-color:#fff;--primary-text-color:#212121;--secondary-text-color:#727272;--divider-color:rgba(0,0,0,.12)}
   body.dark{--primary-color:#03a9f4;--primary-background-color:#111111;--secondary-background-color:#282828;--card-background-color:#1c1c1c;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--divider-color:rgba(225,225,225,.12);color-scheme:dark}
   body{--ha-font-family-body:Inter,sans-serif}
+  /* Демо-режим (?demo=1): стеклянная тема, как у пользователя, и рамка телефона. */
+  body.demo{--card-background-color:rgba(22,22,26,.55);--ha-card-backdrop-filter:blur(14px)}
+  body.dark.demo{background:radial-gradient(900px 520px at 78% -8%, #2a3350 0%, var(--primary-background-color) 72%)}
+  body.light.demo{--card-background-color:rgba(255,255,255,.55);background:radial-gradient(900px 520px at 78% -8%, #dce7f2 0%, var(--primary-background-color) 72%)}
+  body.demo .demo-hint{max-width:430px;margin:52px auto 26px;font:13px/1.55 Inter,sans-serif;color:var(--primary-text-color);opacity:.75;text-align:center;padding:0 16px}
+  body.demo dreame-vacuum-panel-card{display:block;width:min(390px,100%);height:800px;margin:0 auto 56px;border-radius:28px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.55)}
 </style>
 <script>
   // Stand-ins for Home Assistant's own elements.
@@ -29,6 +35,10 @@ const dark = q.get('theme') === 'dark';
 document.body.className = dark ? 'dark' : 'light';
 ICONS = await (await fetch('icons.json')).json();
 const geo = await (await fetch('map.json')).json();
+const demo = !!q.get('demo');
+// Демо — по-русски: русская локаль, метрические единицы и русские имена комнат.
+const RU_ROOMS = { 'Living Room': 'Гостиная', 'Kitchen': 'Кухня', 'Dining Room': 'Столовая', 'Hallway': 'Коридор', 'Entryway': 'Прихожая', 'Bedroom': 'Спальня', 'Bedroom 2': 'Спальня 2', 'Bedroom 3': 'Спальня 3', 'Bathroom': 'Ванная', 'Bathroom 2': 'Ванная 2', 'Closet': 'Гардеробная' };
+if (demo) for (const r of Object.values(geo.rooms)) r.name = RU_ROOMS[r.name] || r.name;
 await import('../../dist/dreame-vacuum-panel-card.js');
 
 const P = 'beep_0';
@@ -54,13 +64,13 @@ for (const [k, [p, h]] of Object.entries(parts)) {
   add(`sensor.${P}_${k}_left`, p, { unit_of_measurement: '%' });
   add(`sensor.${P}_${k}_time_left`, h, { unit_of_measurement: k === 'detergent' ? 'd' : 'h' });
 }
-add(`sensor.${P}_status`, running ? 'Sweeping and mopping' : 'Sleeping');
-if (running) add(`sensor.${P}_current_room`, 'Kitchen');
-add(`sensor.${P}_cleaned_area`, running ? 161 : 237, { unit_of_measurement: 'ft²' });
+add(`sensor.${P}_status`, demo ? (running ? 'Сухая и влажная уборка' : 'Спит') : (running ? 'Sweeping and mopping' : 'Sleeping'));
+if (running) add(`sensor.${P}_current_room`, demo ? 'Кухня' : 'Kitchen');
+add(`sensor.${P}_cleaned_area`, demo ? (running ? 15 : 22) : (running ? 161 : 237), { unit_of_measurement: demo ? 'm²' : 'ft²' });
 add(`sensor.${P}_cleaning_time`, running ? 19 : 30, { unit_of_measurement: 'min' });
 add(`sensor.${P}_total_cleaning_time`, 7260, { unit_of_measurement: 'min' });
 add(`sensor.${P}_cleaning_count`, 143);
-add(`sensor.${P}_total_cleaned_area`, 52310, { unit_of_measurement: 'ft²' });
+add(`sensor.${P}_total_cleaned_area`, demo ? 4862 : 52310, { unit_of_measurement: demo ? 'm²' : 'ft²' });
 add(`sensor.${P}_first_cleaning_date`, '2025-03-14');
 
 const sel = (k, v, options) => add(`select.${P}_${k}`, v, { options });
@@ -104,16 +114,25 @@ add(`camera.${P}_map`, 'idle', { entity_picture: dark ? 'map-dark.png' : 'map.pn
 
 const hass = {
   states: st, entities: ent, devices: { dev: { name: 'Beep-0' } },
-  config: { unit_system: { length: 'mi', area: 'ft²' } }, callService: async () => {},
+  config: { unit_system: demo ? { length: 'km', area: 'm²' } : { length: 'mi', area: 'ft²' } }, callService: async () => {},
+  themes: { darkMode: dark }, // как в настоящем HA; раньше харнесс уходил в сломанный фолбэк _dark()
+  locale: { language: demo ? 'ru' : 'en' },
 };
+if (demo) {
+  document.body.classList.add('demo');
+  const hint = document.createElement('div');
+  hint.className = 'demo-hint';
+  hint.textContent = 'Демо 0.4.6 — тапни ⋮ в шапке карточки: меню больше не просвечивает. Затем тапни по пустому месту вокруг карточки — меню закроется.';
+  document.body.append(hint);
+}
 const card = document.createElement('dreame-vacuum-panel-card');
-card.setConfig({ entity: `vacuum.${P}`, fullscreen: false, height: '100vh' });
+card.setConfig({ entity: `vacuum.${P}`, fullscreen: false, height: demo ? '800px' : '100vh' });
 document.body.append(card);
 card.hass = hass;
 
 const ui = card._ui;
 const rooms = Object.values(geo.rooms);
-const id = (n) => rooms.find((r) => r.name === n).room_id;
+const id = (n) => rooms.find((r) => r.name === (demo ? RU_ROOMS[n] || n : n)).room_id;
 ({
   clean: () => { ui.target = 'rooms'; ui.sel = [id('Kitchen'), id('Dining Room'), id('Living Room')]; },
   tablet: () => { ui.target = 'rooms'; ui.sel = [id('Kitchen'), id('Dining Room')]; },

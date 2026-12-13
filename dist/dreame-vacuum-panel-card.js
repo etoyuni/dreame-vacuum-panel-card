@@ -4,7 +4,7 @@
  * Desktop, tablet and phone layouts in one card. MIT License.
  */
 (() => {
-  const VERSION = '0.4.5';
+  const VERSION = '0.4.6';
   const TAG = 'dreame-vacuum-panel-card';
 
   /* ------------------------------------------------------------------ */
@@ -375,6 +375,7 @@ ha-card.dv{
   --dv-pill:9999px;
   --dv-inset:8px;
   --dv-mapbg:var(--dv-bg2);
+  --dv-solid:#fff;
   border-radius:var(--dv-r);height:var(--dv-h);min-height:480px;position:relative;overflow:hidden;isolation:isolate;
   background:var(--dv-page);color:var(--dv-text);
   font-family:var(--ha-font-family-body,Roboto,'Helvetica Neue',system-ui,sans-serif);
@@ -390,6 +391,7 @@ ha-card.dv.dark{
   --dv-pbtn:var(--dv-p);
   --dv-bg2:color-mix(in srgb,var(--dv-bg) 95%,#fff);
   --dv-mapbg:#000;
+  --dv-solid:#141414;
   --dv-warnt:color-mix(in srgb,var(--dv-warn) 78%,#fff);
   --dv-errt:color-mix(in srgb,var(--dv-err) 75%,#fff);
   --dv-warnbg:color-mix(in srgb,var(--dv-warn) 18%,var(--dv-bg));
@@ -493,7 +495,8 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
 .spt{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;background:var(--dv-pbtn);box-shadow:0 0 0 6px color-mix(in srgb,var(--dv-p) 30%,transparent);pointer-events:none}
 /* popovers */
 .scrim{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(0,0,0,.32);z-index:20;cursor:default;width:100%;height:100%}
-.popover{position:absolute;z-index:21;top:70px;right:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;background:var(--dv-bg);border:1px solid var(--dv-div);border-radius:var(--dv-r-xl);box-shadow:0 12px 36px rgba(0,0,0,.25);padding:6px 0}
+/* Стеклянные темы дают полупрозрачный --dv-bg; поповер подкладываем на плотную основу, чтобы карта не просвечивала. */
+.popover{position:absolute;z-index:21;top:70px;right:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;background:linear-gradient(var(--dv-bg),var(--dv-bg)),var(--dv-solid);border:1px solid var(--dv-div);border-radius:var(--dv-r-xl);box-shadow:0 12px 36px rgba(0,0,0,.25);padding:6px 0}
 .note{display:flex;gap:12px;padding:12px 16px;border-top:1px solid var(--dv-div)}
 .note .nic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--dv-warnbg);color:var(--dv-warnt)}
 .note.crit .nic{background:var(--dv-errbg);color:var(--dv-errt)}
@@ -642,6 +645,7 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
       this._onDown = this._onDown.bind(this);
       this._onMove = this._onMove.bind(this);
       this._onUp = this._onUp.bind(this);
+      this._onDocDown = this._onDocDown.bind(this);
     }
 
     /* ---------- Lovelace API ---------- */
@@ -756,7 +760,8 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
         r = parseInt(f.slice(0, 2), 16); g = parseInt(f.slice(2, 4), 16); b = parseInt(f.slice(4, 6), 16);
       } else if (rgb) { r = +rgb[1]; g = +rgb[2]; b = +rgb[3]; }
       if (r < 0) return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
+      // Светлый текст бывает в тёмных темах: высокая яркость текста = тёмный режим.
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
     }
 
 
@@ -800,12 +805,14 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
       window.addEventListener('pagehide', this._onHide);
       window.addEventListener('resize', this._onWin);
       window.visualViewport && window.visualViewport.addEventListener('resize', this._onWin);
+      document.addEventListener('pointerdown', this._onDocDown, true);
       this._schedule();
       // HA lays out its header after the card connects, so measure again once it settles.
       this._hTimer = setTimeout(this._onWin, 400);
     }
 
     disconnectedCallback() {
+      document.removeEventListener('pointerdown', this._onDocDown, true);
       document.removeEventListener('visibilitychange', this._onHide);
       window.removeEventListener('blur', this._onHide);
       window.removeEventListener('pagehide', this._onHide);
@@ -2067,6 +2074,13 @@ input.time{font:inherit;font-size:14px;color:var(--dv-text);background:var(--dv-
       if (a === 'optsel') this._call('select', 'select_option', { entity_id: e, option: el.value });
       else if (a === 'num') this._call('number', 'set_value', { entity_id: e, value: Number(el.value) });
       else if (a === 'time') this._call('time', 'set_value', { entity_id: e, time: `${el.value}:00` });
+    }
+
+    // Тап/клик вне карточки закрывает поповер; внутри карточки это делает scrim.
+    _onDocDown(ev) {
+      if (!this._ui.pop || ev.composedPath().includes(this)) return;
+      this._ui.pop = null;
+      this._schedule();
     }
 
     _onDown(ev) {
