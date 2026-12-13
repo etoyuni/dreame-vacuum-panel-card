@@ -4,7 +4,7 @@
  * Desktop, tablet and phone layouts in one card. MIT License.
  */
 (() => {
-  const VERSION = '0.4.6';
+  const VERSION = '0.4.7';
   const TAG = 'dreame-vacuum-panel-card';
 
   /* ------------------------------------------------------------------ */
@@ -68,7 +68,7 @@
     side_brush: ['Side brush', 'Боковая щётка', 'mdi:fan'],
     filter: ['Filter', 'Фильтр', 'mdi:air-filter'],
     sensor_dirty: ['Sensors', 'Датчики', 'mdi:radar'],
-    mop_pad: ['Mop pads', 'Салфетки', 'mdi:water-outline'],
+    mop_pad: ['Mop pads', 'Тряпки', 'mdi:water-outline'],
     silver_ion: ['Silver-ion module', 'Серебряный модуль', 'mdi:shield-plus-outline'],
     detergent: ['Detergent', 'Моющее средство', 'mdi:bottle-tonic-outline'],
     squeegee: ['Squeegee', 'Скребок', 'mdi:wiper'],
@@ -79,7 +79,7 @@
     dirty_water_tank: ['Dirty water tank', 'Бак с грязной водой', 'mdi:cup-water'],
     onboard_dirty_water_tank: ['Onboard dirty tank', 'Бортовой бак с грязной водой', 'mdi:cup-water'],
     fluffing_roller: ['Fluffing roller', 'Ролик вычёсывания', 'mdi:rotate-3d-variant'],
-    roller_mop_filter: ['Roller mop filter', 'Фильтр роликовой салфетки', 'mdi:air-filter'],
+    roller_mop_filter: ['Roller mop filter', 'Фильтр роликовой тряпки', 'mdi:air-filter'],
     water_outlet_filter: ['Water outlet filter', 'Фильтр подачи воды', 'mdi:air-filter'],
   };
   const RESET_NAME = { sensor_dirty: 'sensor' };
@@ -104,9 +104,9 @@
     spot_clean: ['Spot clean', 'Точечная уборка'],
     tap_map: ['Tap the map', 'Коснитесь карты'],
     clean_all: ['Clean all', 'Убрать всё'],
-    mop_wash_paused: ['Mop wash paused', 'Стирка салфеток на паузе'],
-    washing_mops: ['Washing mops', 'Идёт стирка салфеток'],
-    drying_mops: ['Drying mops', 'Идёт сушка салфеток'],
+    mop_wash_paused: ['Mop wash paused', 'Стирка тряпок на паузе'],
+    washing_mops: ['Washing mops', 'Идёт стирка тряпок'],
+    drying_mops: ['Drying mops', 'Идёт сушка тряпок'],
     min_left: ['{n} min left', 'осталось {n} мин'],
     ready_docked: ['Ready robot docked', 'Готово робот в базе'],
     ready: ['Ready', 'Готово'],
@@ -125,7 +125,7 @@
     mode: ['Mode', 'Режим'],
     suction: ['Suction', 'Мощность'],
     wetness: ['Wetness', 'Влажность'],
-    mop_humidity: ['Mop humidity', 'Влажность салфеток'],
+    mop_humidity: ['Mop humidity', 'Влажность тряпок'],
     water_volume: ['Water volume', 'Подача воды'],
     route: ['Route', 'Маршрут'],
     passes: ['Passes', 'Проходы'],
@@ -157,7 +157,7 @@
     pause_wash: ['Pause wash', 'Пауза стирки'],
     resume_wash: ['Resume wash', 'Продолжить стирку'],
     stop_wash: ['Stop wash', 'Остановить стирку'],
-    dry_mops: ['Dry mops', 'Сушить салфетки'],
+    dry_mops: ['Dry mops', 'Сушить тряпки'],
     stop_drying: ['Stop drying', 'Остановить сушку'],
     to_dock: ['Send robot to dock', 'Отправить в базу'],
     send_dock: ['Send to dock', 'В базу'],
@@ -214,13 +214,13 @@
     sec_behavior: ['Behavior', 'Поведение'],
     sec_edges: ['Edges & gaps', 'Края и щели'],
     cat_mopping: ['Mopping', 'Влажная уборка'],
-    cat_mopping_d: ['Mop pads, lifting and where to mop', 'Салфетки, подъём и где мыть'],
-    sec_mop_pads: ['Mop pads', 'Салфетки'],
+    cat_mopping_d: ['Mop pads, lifting and where to mop', 'Тряпки, подъём и где мыть'],
+    sec_mop_pads: ['Mop pads', 'Тряпки'],
     sec_where_mop: ['Where to mop', 'Где мыть'],
     cat_carpet: ['Carpet', 'Ковры'],
     cat_carpet_d: ['Boost, recognition and carpet handling', 'Усиление, распознавание и работа с коврами'],
     cat_dock_d: ['Mop washing, drying and emptying', 'Стирка, сушка и опустошение'],
-    sec_mop_washing: ['Mop washing', 'Стирка салфеток'],
+    sec_mop_washing: ['Mop washing', 'Стирка тряпок'],
     sec_drying: ['Drying', 'Сушка'],
     sec_emptying: ['Emptying & water', 'Опустошение и вода'],
     cat_ai: ['Obstacle avoidance', 'Объезд препятствий'],
